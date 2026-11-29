@@ -422,7 +422,7 @@ VALUES
 (
   'portal_links',
   '{
-    "portal_url": "https://esipena-smansi.pages.dev",
+    "portal_url": "https://e-sipena.pages.dev",
     "gdrive_upload_endpoint": "",
     "note": "Tempelkan URL Web App Apps Script di js/config.js atau perbarui lewat Ruang Pustakawan"
   }'::jsonb,

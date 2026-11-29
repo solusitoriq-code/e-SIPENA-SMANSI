@@ -93,9 +93,9 @@ function bindInstallButton() {
 
 /**
  * Menghubungkan tombol kontrol Top HUD dan drawer menu dengan handler tab utama.
- * @param {{ onSelectTab: (tabId: string) => void }} options
+ * @param {{ onSelectTab: (tabId: string) => void, onOpenQr?: () => void }} options
  */
-export function bindTopHudAndDrawer({ onSelectTab }) {
+export function bindTopHudAndDrawer({ onSelectTab, onOpenQr }) {
   const fsBtn = document.getElementById('btn-fullscreen');
   const syncFsLabel = () => {
     const span = fsBtn?.querySelector('span');
@@ -122,6 +122,15 @@ export function bindTopHudAndDrawer({ onSelectTab }) {
   document.addEventListener('fullscreenchange', syncFsLabel);
 
   window.addEventListener('esipena:audio-mute-changed', updateAudioButtonUi);
+  document.getElementById('btn-portal-qr')?.addEventListener('click', () => {
+    playSfx('pop');
+    onOpenQr?.();
+  });
+  document.getElementById('btn-drawer-qr')?.addEventListener('click', () => {
+    playSfx('pop');
+    setDrawerOpen(false);
+    onOpenQr?.();
+  });
   document.getElementById('btn-audio-toggle')?.addEventListener('click', () => {
     const muted = toggleMute();
     updateAudioButtonUi();

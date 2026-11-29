@@ -163,11 +163,11 @@ export function getPortalBaseUrl(settings = {}) {
   if (origin && !/localhost|127\.0\.0\.1|file:/i.test(origin)) {
     return origin.replace(/\/+$/, '');
   }
-  const configured = String(settings?.portal_links?.portal_url || '').trim();
-  if (/^https?:\/\//i.test(configured)) {
-    return configured.replace(/\/+$/, '');
+  const configured = String(settings?.portal_links?.portal_url || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(configured) && configured !== 'https://esipena-smansi.pages.dev') {
+    return configured;
   }
-  return origin ? origin.replace(/\/+$/, '') : 'https://esipena-smansi.pages.dev';
+  return APP_CONFIG.PUBLIC_PORTAL_URL || (origin ? origin.replace(/\/+$/, '') : 'https://e-sipena.pages.dev');
 }
 
 /**

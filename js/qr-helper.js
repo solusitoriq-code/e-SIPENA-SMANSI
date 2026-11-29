@@ -1,6 +1,6 @@
 /**
  * Generator QR Code Client-Side Murni — e-SIPENA SMAN 1 Sidayu
- * Implementasi ISO/IEC 18004 (Byte Mode, Version 1-10, EC Level M/L) tanpa pustaka eksternal.
+ * Implementasi ISO/IEC 18004 (Byte Mode, Version 1-10, EC Level H/M/L) tanpa pustaka eksternal.
  */
 
 const GF_EXP = new Uint8Array(512);
@@ -17,22 +17,18 @@ const GF_LOG = new Uint8Array(256);
   for (let i = 255; i < 512; i += 1) GF_EXP[i] = GF_EXP[i - 255];
 })();
 
-// [ecPerBlock, g1Count, g1Data, g2Count, g2Data] untuk Level M (V1..V10) & cadangan L10
-const EC_BLOCKS_M = {
-  1: [10, 1, 16, 0, 0], 2: [16, 1, 28, 0, 0], 3: [26, 1, 44, 0, 0],
-  4: [18, 2, 32, 0, 0], 5: [24, 2, 43, 0, 0], 6: [16, 4, 27, 0, 0],
-  7: [18, 4, 31, 0, 0], 8: [22, 2, 38, 2, 39], 9: [22, 3, 36, 2, 37],
-  10: [26, 4, 43, 1, 44]
+const EC_BLOCKS = {
+  H: { 1: [17,1,9,0,0], 2: [28,1,16,0,0], 3: [22,2,13,0,0], 4: [16,4,9,0,0], 5: [22,2,11,2,12], 6: [28,4,15,0,0], 7: [26,4,13,1,14], 8: [26,4,14,2,15], 9: [24,4,12,4,13], 10: [28,6,15,2,16] },
+  M: { 1: [10,1,16,0,0], 2: [16,1,28,0,0], 3: [26,1,44,0,0], 4: [18,2,32,0,0], 5: [24,2,43,0,0], 6: [16,4,27,0,0], 7: [18,4,31,0,0], 8: [22,2,38,2,39], 9: [22,3,36,2,37], 10: [26,4,43,1,44] }
 };
 const EC_BLOCKS_L10 = [18, 2, 68, 2, 69];
+const ALIGN_COORDS = { 1: [], 2: [6,18], 3: [6,22], 4: [6,26], 5: [6,30], 6: [6,34], 7: [6,22,38], 8: [6,24,42], 9: [6,26,46], 10: [6,28,50] };
 
-const ALIGN_COORDS = {
-  1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30],
-  6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50]
+const FORMAT_INFO = {
+  H: [0x1689, 0x13be, 0x1ce7, 0x19d0, 0x0762, 0x0255, 0x0d0c, 0x083b],
+  M: [0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0],
+  L: [0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976]
 };
-
-const FORMAT_INFO_M = [0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0];
-const FORMAT_INFO_L = [0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976];
 const VERSION_INFO_BITS = { 7: 0x07c94, 8: 0x085bc, 9: 0x09a99, 10: 0x0a4d3 };
 
 const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]);
@@ -57,13 +53,16 @@ function rsComputeEc(dataBytes, ecLength) {
   return msg.slice(dataBytes.length);
 }
 
-function selectSpec(byteLength) {
-  for (let version = 1; version <= 10; version += 1) {
-    const [ecPerBlock, g1Count, g1Data, g2Count, g2Data] = EC_BLOCKS_M[version];
-    const totalData = g1Count * g1Data + g2Count * g2Data;
-    const maxBytes = Math.floor((totalData * 8 - 4 - (version <= 9 ? 8 : 16)) / 8);
-    if (byteLength <= maxBytes) {
-      return { version, ecLevel: 'M', ecPerBlock, g1Count, g1Data, g2Count, g2Data, totalData };
+function selectSpec(byteLength, preferredLevel = 'M') {
+  const levels = preferredLevel === 'H' ? ['H', 'M'] : ['M'];
+  for (const ecLevel of levels) {
+    for (let version = 1; version <= 10; version += 1) {
+      const [ecPerBlock, g1Count, g1Data, g2Count, g2Data] = EC_BLOCKS[ecLevel][version];
+      const totalData = g1Count * g1Data + g2Count * g2Data;
+      const maxBytes = Math.floor((totalData * 8 - 4 - (version <= 9 ? 8 : 16)) / 8);
+      if (byteLength <= maxBytes) {
+        return { version, ecLevel, ecPerBlock, g1Count, g1Data, g2Count, g2Data, totalData };
+      }
     }
   }
   const [ecPerBlock, g1Count, g1Data, g2Count, g2Data] = EC_BLOCKS_L10;
@@ -224,7 +223,7 @@ const MASK_FNS = [
 ];
 
 function writeFormatInfo(matrix, size, ecLevel, maskId) {
-  const bits = ecLevel === 'L' ? FORMAT_INFO_L[maskId] : FORMAT_INFO_M[maskId];
+  const bits = (FORMAT_INFO[ecLevel] || FORMAT_INFO.M)[maskId];
   for (let i = 0; i < 15; i += 1) {
     const bit = (bits >> i) & 1;
     if (i < 8) matrix[8][size - 1 - i] = bit;
@@ -275,11 +274,12 @@ function computePenalty(matrix, size) {
 /**
  * Menghasilkan matriks modul biner QR Code dari teks atau URL secara client-side.
  * @param {string} text
+ * @param {{ ecLevel?: 'M' | 'H' }} [options]
  * @returns {{ version: number, size: number, ecLevel: string, maskId: number, modules: boolean[][] }}
  */
-export function generateQrMatrix(text) {
-  const bytes = new TextEncoder().encode(String(text || 'https://esipena-smansi.pages.dev'));
-  const spec = selectSpec(bytes.length);
+export function generateQrMatrix(text, options = {}) {
+  const bytes = new TextEncoder().encode(String(text || 'https://e-sipena.pages.dev/'));
+  const spec = selectSpec(bytes.length, options.ecLevel === 'H' ? 'H' : 'M');
   const base = setupBaseMatrix(spec.version);
   placeDataBits(base, encodeDataCodewords(bytes, spec));
 
@@ -317,8 +317,8 @@ export function generateQrMatrix(text) {
  * @returns {string}
  */
 export function renderQrSvg(text, options = {}) {
-  const { size = 180, quietZone = 3, darkColor = '#0f294a', lightColor = '#ffffff', ariaLabel = 'Kode QR' } = options;
-  const qr = generateQrMatrix(text);
+  const { size = 180, quietZone = 3, darkColor = '#0f294a', lightColor = '#ffffff', ariaLabel = 'Kode QR', ecLevel = 'M' } = options;
+  const qr = generateQrMatrix(text, { ecLevel });
   const total = qr.size + quietZone * 2;
   const rects = [];
   for (let r = 0; r < qr.size; r += 1) {
@@ -336,15 +336,15 @@ export function renderQrSvg(text, options = {}) {
  * @param {{ pixelSize?: number, quietZone?: number, darkColor?: string, lightColor?: string, title?: string, subtitle?: string }} [options]
  */
 export function renderQrToCanvas(canvas, text, options = {}) {
-  const { pixelSize = 520, quietZone = 4, darkColor = '#0f294a', lightColor = '#ffffff', title = '', subtitle = '' } = options;
-  const qr = generateQrMatrix(text);
+  const { pixelSize = 520, quietZone = 4, darkColor = '#0f294a', lightColor = '#ffffff', title = '', subtitle = '', ecLevel = 'M' } = options;
+  const qr = generateQrMatrix(text, { ecLevel });
   const totalModules = qr.size + quietZone * 2;
   const scale = Math.max(4, Math.floor(pixelSize / totalModules));
   const qrWidth = totalModules * scale;
   canvas.width = qrWidth;
   canvas.height = qrWidth + (title ? 76 : 0);
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return null;
 
   ctx.fillStyle = lightColor;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -354,16 +354,18 @@ export function renderQrToCanvas(canvas, text, options = {}) {
       if (qr.modules[r][c]) ctx.fillRect((c + quietZone) * scale, (r + quietZone) * scale, scale, scale);
     }
   }
-  if (!title) return;
-  ctx.fillStyle = '#0f294a';
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(title.slice(0, 42), qrWidth / 2, qrWidth + 24);
-  if (subtitle) {
-    ctx.fillStyle = '#475569';
-    ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(subtitle.slice(0, 54), qrWidth / 2, qrWidth + 48);
+  if (title) {
+    ctx.fillStyle = '#0f294a';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px "DM Sans", sans-serif';
+    ctx.fillText(title.slice(0, 42), qrWidth / 2, qrWidth + 26);
+    if (subtitle) {
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 13px "DM Sans", sans-serif';
+      ctx.fillText(subtitle.slice(0, 54), qrWidth / 2, qrWidth + 50);
+    }
   }
+  return { qrWidth, scale, quietZone, qrSize: qr.size, ecLevel: qr.ecLevel };
 }
 
 /**
@@ -377,7 +379,8 @@ export function downloadQrPng(text, filename = 'esipena-qr.png', options = {}) {
   renderQrToCanvas(canvas, text, {
     pixelSize: options.pixelSize || 560,
     title: options.title || '',
-    subtitle: options.subtitle || 'e-SIPENA SMAN 1 Sidayu'
+    subtitle: options.subtitle || 'e-SIPENA SMAN 1 Sidayu',
+    ecLevel: options.ecLevel || 'M'
   });
   const safeName = String(filename || 'esipena-qr.png').replace(/[^a-z0-9._-]/gi, '-');
   const link = document.createElement('a');

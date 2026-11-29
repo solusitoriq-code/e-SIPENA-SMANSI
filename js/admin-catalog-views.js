@@ -207,7 +207,7 @@ export function renderCatalogManager(
         ['adm-wa-num', 'Nomor WhatsApp Admin (628...)', 'text', contact.whatsapp_number || APP_CONFIG.SCHOOL_DEFAULTS.whatsappNumber, 'required'],
         ['adm-wa-label', 'Label Nama Admin', 'text', contact.whatsapp_label || 'Pustakawan SMAN 1 Sidayu', 'required'],
         ['adm-wa-email', 'Surel Perpustakaan', 'email', contact.email || '', ''],
-        ['adm-portal-url', 'URL Publik Portal (QR)', 'url', portalLinks.portal_url || '', 'placeholder="https://esipena-smansi.pages.dev"'],
+        ['adm-portal-url', 'URL Publik Portal (QR)', 'url', portalLinks.portal_url || '', 'placeholder="https://e-sipena.pages.dev"'],
         ['adm-kpi-2025', 'Rekam Jejak Buku 2025 (KPI)', 'number', kpi.books_2025_count ?? 23, 'min="0" max="9999"'],
         ['adm-lib-hours', 'Jam Layanan Pustakawan', 'text', corner.service_hours || 'Senin - Jumat, 07.00 - 15.00 WIB', ''],
         ['adm-wa-prefix', 'Awalan Pesan Otomatis WA', 'text', contact.order_message_prefix || '', '', true]

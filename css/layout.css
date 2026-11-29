@@ -843,3 +843,99 @@
 .toast-item.is-error {
   border-left-color: #ef4444;
 }
+
+/* ==========================================================================
+   Modal QR Portal Berlogo SMA Negeri 1 Sidayu
+   ========================================================================== */
+
+.qr-portal-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.qr-target-field select {
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--navy-950);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.qr-stage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 14px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.qr-portal-canvas {
+  width: min(268px, 68vw);
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.qr-portal-target-title {
+  margin: 2px 0 0;
+  font-family: var(--font-literary);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy-950);
+}
+
+.qr-portal-url-chip {
+  margin-left: 0;
+  max-width: 100%;
+  word-break: break-all;
+}
+
+.qr-portal-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.qr-portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.qr-portal-actions > button {
+  flex: 1 1 160px;
+}
+
+.qr-page-share-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.qr-page-share-bar .code-chip {
+  margin-left: 0;
+  word-break: break-all;
+}

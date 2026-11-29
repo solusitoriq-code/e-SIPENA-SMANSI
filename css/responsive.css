@@ -1259,6 +1259,7 @@
 }
 
 @media screen and (max-width: 359px) {
+  #btn-portal-qr span,
   #btn-install-pwa span {
     display: none;
   }

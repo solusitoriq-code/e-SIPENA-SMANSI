@@ -13,6 +13,7 @@ import {
 } from './public-views.js';
 import { renderSubmissionPanel } from './submission-views.js';
 import { renderAdminPanel } from './admin-views.js';
+import { openPortalQrModal } from './qr-portal-modal.js';
 import { closeModal, showToast } from './ui-utils.js';
 
 const VALID_TABS = new Set(['rak', 'pameran-3d', 'cerita-gresik', 'mading', 'pustakawan', 'kirim', 'kelola']);
@@ -271,32 +272,16 @@ function bindBookAndMadingFilters() {
     });
   }
 
-  const madingGridEl = document.getElementById('mading-grid');
-  bindHorizontalSwipe(madingGridEl, {
+  bindHorizontalSwipe(document.getElementById('mading-grid'), {
     isEnabled: () => appState.activeTab === 'mading',
     onNext: () => {
-      const total = Math.max(
-        1,
-        Math.ceil(
-          appState.snapshot.madingWorks.filter(
-            (w) =>
-              appState.madingRoleFilter === 'all' ||
-              String(w.author_role || '').toLowerCase() === appState.madingRoleFilter.toLowerCase()
-          ).length / APP_CONFIG.MADING_PAGE_SIZE
-        )
-      );
-      if (appState.madingPage < total) {
-        appState.madingPage += 1;
-        playSfx('pop');
-        renderMadingSection();
-      }
+      const role = appState.madingRoleFilter.toLowerCase();
+      const filtered = appState.snapshot.madingWorks.filter((w) => role === 'all' || String(w.author_role || '').toLowerCase() === role);
+      const total = Math.max(1, Math.ceil(filtered.length / APP_CONFIG.MADING_PAGE_SIZE));
+      if (appState.madingPage < total) { appState.madingPage += 1; playSfx('pop'); renderMadingSection(); }
     },
     onPrev: () => {
-      if (appState.madingPage > 1) {
-        appState.madingPage -= 1;
-        playSfx('pop');
-        renderMadingSection();
-      }
+      if (appState.madingPage > 1) { appState.madingPage -= 1; playSfx('pop'); renderMadingSection(); }
     }
   });
 
@@ -305,26 +290,18 @@ function bindBookAndMadingFilters() {
       playSfx('click');
       appState.madingRoleFilter = chip.getAttribute('data-mading-role') || 'all';
       appState.madingPage = 1;
-      for (const c of document.querySelectorAll('#mading-role-filters [data-mading-role]')) {
-        c.classList.toggle('is-active', c === chip);
-      }
+      for (const c of document.querySelectorAll('#mading-role-filters [data-mading-role]')) c.classList.toggle('is-active', c === chip);
       renderMadingSection();
     });
   }
 
-  document.getElementById('btn-mading-track')?.addEventListener('click', () => {
-    openSubmissionTracking();
-  });
+  document.getElementById('btn-mading-track')?.addEventListener('click', () => openSubmissionTracking());
+  document.getElementById('btn-mading-submit')?.addEventListener('click', () => { playSfx('pop'); switchTab('kirim', { focusPanel: true }); });
+  document.getElementById('btn-kirim-back-mading')?.addEventListener('click', () => { playSfx('click'); switchTab('mading', { focusPanel: true }); });
+}
 
-  document.getElementById('btn-mading-submit')?.addEventListener('click', () => {
-    playSfx('pop');
-    switchTab('kirim', { focusPanel: true });
-  });
-
-  document.getElementById('btn-kirim-back-mading')?.addEventListener('click', () => {
-    playSfx('click');
-    switchTab('mading', { focusPanel: true });
-  });
+function openPortalQr() {
+  openPortalQrModal({ siteSettings: appState.snapshot.siteSettings, books: appState.snapshot.books });
 }
 
 function handleInitialDeepLink() {
@@ -332,10 +309,16 @@ function handleInitialDeepLink() {
   const pathTab = url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   const queryTab = (url.searchParams.get('tab') || '').toLowerCase();
   const bookParam = (url.searchParams.get('book') || '').trim();
+  const wantsQr = pathTab === 'qr' || url.searchParams.has('qr') || url.hash.toLowerCase() === '#qr';
 
   if (VALID_TABS.has(queryTab)) switchTab(queryTab);
   else if (VALID_TABS.has(pathTab)) switchTab(pathTab);
   else if (pathTab === 'lacak') openSubmissionTracking({ withSfx: false });
+
+  if (wantsQr) {
+    openPortalQr();
+    return;
+  }
 
   if (bookParam) {
     const matched = appState.snapshot.books.find(
@@ -354,7 +337,7 @@ function handleInitialDeepLink() {
 
 async function initApp() {
   updateAudioButtonUi();
-  bindTopHudAndDrawer({ onSelectTab: switchTab });
+  bindTopHudAndDrawer({ onSelectTab: switchTab, onOpenQr: openPortalQr });
   bindBookAndMadingFilters();
   bindMobileKeyboardScrollGuard();
   bindKeyboardAndModalControls({

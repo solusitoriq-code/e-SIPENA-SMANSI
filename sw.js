@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'esipena-shell-v42';
+const SHELL_CACHE = 'esipena-shell-v43';
 const RUNTIME_CACHE = 'esipena-runtime-v16';
 const PDFJS_ORIGIN = 'https://cdn.jsdelivr.net';
 const PDFJS_PATH_PREFIX = '/npm/pdfjs-dist@4.8.69/';
@@ -53,6 +53,7 @@ const APP_SHELL_ASSETS = [
   './js/pdf-slide-viewer.js',
   './js/public-views.js',
   './js/qr-helper.js',
+  './js/qr-portal-modal.js',
   './js/service-helpers.js',
   './js/submission-service.js',
   './js/submission-views.js',

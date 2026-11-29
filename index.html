@@ -69,8 +69,21 @@
         </div>
       </nav>
 
-      <!-- Kontrol Utilitas HUD (Hanya Suara & Pasang) -->
+      <!-- Kontrol Utilitas HUD (QR, Suara & Pasang) -->
       <div class="hud-actions">
+        <button id="btn-portal-qr" class="hud-btn" type="button" aria-label="Buka QR Code Portal e-SIPENA">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+            <path d="M14 14h3v3h-3z"></path>
+            <path d="M17 17h4v4h-4z"></path>
+            <path d="M14 20h1"></path>
+            <path d="M20 14h1"></path>
+          </svg>
+          <span>QR</span>
+        </button>
         <button id="btn-audio-toggle" class="hud-btn" type="button" aria-pressed="false" aria-label="Bisukan suara UI">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -445,6 +458,7 @@
         <span class="drawer-group-label">Utilitas &amp; Kurator</span>
         <button class="drawer-item drawer-item-utility" type="button" data-drawer-tab="kelola" id="tab-kelola">Ruang
           Pengelola</button>
+        <button class="drawer-item drawer-item-utility" type="button" id="btn-drawer-qr">QR Portal</button>
         <button class="drawer-item drawer-item-utility" type="button" data-drawer-tab="cetak-qr" id="tab-cetak-qr"
           hidden>Cetak QR A4</button>
         <span class="drawer-group-label">Tampilan Layar</span>

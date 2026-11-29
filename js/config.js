@@ -19,6 +19,7 @@ export const APP_CONFIG = Object.freeze({
 
   // 3. Fallback dataset lokal saat offline atau sebelum Supabase diisi
   LOCAL_DATA_URL: './data/esipena_data.json',
+  PUBLIC_PORTAL_URL: 'https://e-sipena.pages.dev',
 
   // 4. Batas unggahan naskah, buku kurator & paginasi
   MAX_PDF_SIZE_BYTES: 3 * 1024 * 1024, // 3 MiB (3.145.728 byte) untuk Kirim Karya publik
