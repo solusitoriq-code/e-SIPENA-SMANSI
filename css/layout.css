@@ -231,18 +231,24 @@
 }
 
 .hud-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
   min-height: 40px;
-  padding: 0 10px;
+  padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.hud-btn[hidden] {
+  display: none;
 }
 
 .hud-btn:hover {
@@ -300,21 +306,6 @@
 
   .hud-actions {
     gap: 4px;
-  }
-
-  .hud-btn {
-    padding: 0 8px;
-    gap: 5px;
-    font-size: 12.5px;
-  }
-
-  #btn-audio-toggle {
-    min-width: 40px;
-    padding: 0 9px;
-  }
-
-  #btn-audio-toggle span {
-    display: none;
   }
 }
 

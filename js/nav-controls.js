@@ -19,7 +19,7 @@ export function updateAudioButtonUi() {
   btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
   btn.setAttribute('aria-label', label);
   btn.setAttribute('title', label);
-  btn.innerHTML = `${createIcon(muted ? 'mute' : 'volume')}<span>${muted ? 'Bisu' : 'Suara'}</span>`;
+  btn.innerHTML = createIcon(muted ? 'mute' : 'volume');
 }
 
 export function isDrawerOpen() {
