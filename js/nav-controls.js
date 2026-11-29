@@ -15,8 +15,10 @@ export function updateAudioButtonUi() {
   const btn = document.getElementById('btn-audio-toggle');
   if (!btn) return;
   const muted = isMuted();
+  const label = muted ? 'Aktifkan suara UI' : 'Bisukan suara UI';
   btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-  btn.setAttribute('aria-label', muted ? 'Aktifkan suara UI' : 'Bisukan suara UI');
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('title', label);
   btn.innerHTML = `${createIcon(muted ? 'mute' : 'volume')}<span>${muted ? 'Bisu' : 'Suara'}</span>`;
 }
 
