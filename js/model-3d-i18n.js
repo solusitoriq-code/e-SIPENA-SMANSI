@@ -22,6 +22,12 @@ const DEFAULT_AUDIO_BY_MODEL = {
   }
 };
 
+const DEFAULT_ORIENTATION_BY_MODEL = {
+  'assets/3d_models/damar-kurung-3d.glb': '0deg 0deg -145deg',
+  'assets/3d_models/jubung-3d.glb': '0deg 0deg -95deg',
+  'assets/3d_models/pudak-3d.glb': '0deg 0deg -98deg'
+};
+
 export const MODEL_3D_I18N = Object.freeze({
   id: {
     panelTitle: 'Pameran 3D Gresik',
@@ -169,6 +175,18 @@ function resolveIndonesianAudioPath(model) {
   }
   const map = DEFAULT_AUDIO_BY_MODEL[String(model?.model_path || '').trim()];
   return map?.id || '';
+}
+
+/**
+ * Mengembalikan nilai atribut orientation (roll pitch yaw) agar sisi depan model 3D
+ * menghadap langsung ke arah penonton saat awal dimuat.
+ * @param {Record<string, any>} model
+ * @returns {string}
+ */
+export function resolveModelOrientation(model) {
+  const explicit = String(model?.orientation || '').trim();
+  if (explicit) return explicit;
+  return DEFAULT_ORIENTATION_BY_MODEL[String(model?.model_path || '').trim()] || '0deg 0deg 0deg';
 }
 
 /**

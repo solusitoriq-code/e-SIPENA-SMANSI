@@ -9,7 +9,8 @@ import {
   getModel3dLang,
   getModel3dStrings,
   normalizeModel3dLang,
-  resolveLocalizedModel
+  resolveLocalizedModel,
+  resolveModelOrientation
 } from './model-3d-i18n.js';
 import { createIcon, escapeHtml, renderFormattedLiteraryHtml, toggleBrowserFullscreen } from './ui-utils.js';
 
@@ -36,6 +37,7 @@ export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isM
   const hasNext = totalCount > 1 && currentIdx < totalCount - 1;
   const posterUrl = escapeHtml(activeModel.placeholder_url || FALLBACK_POSTER);
   const modelSrc = escapeHtml(activeModel.model_path || '');
+  const modelOrientation = escapeHtml(resolveModelOrientation(activeModel));
   const canMobileFs = supportsMobileFullscreenBtn();
   const colLabel = totalCount > 1 ? `${t.collectionWord} ${currentIdx + 1} / ${totalCount}` : t.collectionBadgeDefault;
 
@@ -48,7 +50,7 @@ export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isM
             src="${modelSrc}"
             poster="${posterUrl}"
             alt="${escapeHtml(t.altModel(loc.title))}"
-            orientation="0deg 0deg 180deg"
+            orientation="${modelOrientation}"
             camera-orbit="0deg 75deg auto"
             camera-controls
             touch-action="${isMobileNow ? 'none' : 'pan-y'}"
