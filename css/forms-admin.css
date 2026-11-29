@@ -1124,6 +1124,32 @@
   margin-bottom: 4px;
 }
 
+.admin-lang-block {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-lang-block.is-en {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.admin-lang-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13.5px;
+  color: var(--navy-950);
+}
+
 .admin-field-foot {
   display: flex;
   align-items: center;

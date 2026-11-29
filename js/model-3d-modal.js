@@ -15,15 +15,22 @@ import {
   stopAudioTrack,
   stopSpeech
 } from './audio.js';
-import { MOBILE_3D_MQ, bindModel3dResponsiveUi, buildModel3dModalHtml } from './model-3d-sheet.js';
-import { createIcon, openModal, showToast } from './ui-utils.js';
+import {
+  getModel3dLang,
+  getModel3dStrings,
+  normalizeModel3dLang,
+  resolveLocalizedModel,
+  setModel3dLang
+} from './model-3d-i18n.js';
+import {
+  MOBILE_3D_MQ,
+  applyModel3dLanguageUi,
+  bindModel3dResponsiveUi,
+  buildModel3dModalHtml
+} from './model-3d-sheet.js';
+import { createIcon, escapeHtml, openModal, showToast } from './ui-utils.js';
 
 const MODEL_VIEWER_CDN = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
-const DEFAULT_AUDIO_BY_MODEL = {
-  'assets/3d_models/damar-kurung-3d.glb': 'assets/audios/damar-kurung-audio.mpeg',
-  'assets/3d_models/jubung-3d.glb': 'assets/audios/jubung-audio.mpeg',
-  'assets/3d_models/pudak-3d.glb': 'assets/audios/pudak-audio.mpeg'
-};
 let modelViewerLoadPromise = null;
 
 function ensureModelViewerReady() {
@@ -41,19 +48,6 @@ function ensureModelViewerReady() {
   return modelViewerLoadPromise;
 }
 
-function getSpeechScript(model) {
-  const title = String(model?.title || '').trim();
-  const intro = String(model?.introduction || '').trim();
-  return intro ? `${title}. ${intro}` : title;
-}
-
-function resolveModelAudioPath(model) {
-  if (model && model.audio_path !== undefined) {
-    return String(model.audio_path || '').trim();
-  }
-  return DEFAULT_AUDIO_BY_MODEL[String(model?.model_path || '').trim()] || '';
-}
-
 function formatAudioClock(sec) {
   const total = Math.max(0, Math.floor(Number(sec || 0)));
   const m = Math.floor(total / 60);
@@ -62,7 +56,7 @@ function formatAudioClock(sec) {
 }
 
 /**
- * Membuka modal Pameran 3D & AR untuk satu koleksi budaya Gresik.
+ * Membuka modal Pameran 3D & AR untuk satu koleksi budaya Gresik (mendukung ID & EN).
  * @param {Record<string, any>} model
  * @param {Record<string, any>[]} [allModels]
  */
@@ -76,11 +70,16 @@ export function openModel3dModal(model, allModels = []) {
   const mql = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(MOBILE_3D_MQ) : null;
   const isMobileNow = Boolean(mql?.matches);
 
+  let activeLang = getModel3dLang();
+  const initialLoc = resolveLocalizedModel(activeModel, activeLang);
+  let loadState = 'loading';
+  let loadPct = 0;
+
   stopSpeech();
 
   let cleanupResponsive = null;
   const bodyEl = openModal({
-    title: activeModel.title || 'Pameran 3D Gresik',
+    title: initialLoc.title,
     wide: true,
     fullscreen: true,
     allowFullscreen: true,
@@ -94,7 +93,8 @@ export function openModel3dModal(model, allModels = []) {
       activeModel,
       currentIdx,
       totalCount: list.length,
-      isMobileNow
+      isMobileNow,
+      lang: activeLang
     })
   });
 
@@ -109,9 +109,10 @@ export function openModel3dModal(model, allModels = []) {
   const progressFill = bodyEl.querySelector('#model3d-progress-fill');
 
   ensureModelViewerReady().catch(() => {
+    loadState = 'cdn-error';
     if (overlay instanceof HTMLElement && overlay.isConnected) {
       overlay.hidden = false;
-      if (loadLabel) loadLabel.textContent = 'Penampil 3D membutuhkan koneksi internet saat pertama kali dimuat.';
+      if (loadLabel) loadLabel.textContent = getModel3dStrings(activeLang).loadInternetHint;
       if (progressFill instanceof HTMLElement) progressFill.style.width = '0%';
     }
   });
@@ -119,16 +120,19 @@ export function openModel3dModal(model, allModels = []) {
   if (viewer) {
     viewer.addEventListener('progress', (event) => {
       const ratio = Number(event?.detail?.totalProgress ?? 0);
-      const pct = Math.min(100, Math.max(5, Math.round(ratio * 100)));
-      if (loadLabel) loadLabel.textContent = `Memuat objek 3D... ${pct}%`;
-      if (progressFill instanceof HTMLElement) progressFill.style.width = `${pct}%`;
+      loadPct = Math.min(100, Math.max(5, Math.round(ratio * 100)));
+      loadState = 'progress';
+      if (loadLabel) loadLabel.textContent = getModel3dStrings(activeLang).loadProgress(loadPct);
+      if (progressFill instanceof HTMLElement) progressFill.style.width = `${loadPct}%`;
     });
     viewer.addEventListener('load', () => {
+      loadState = 'loaded';
       if (overlay instanceof HTMLElement) overlay.hidden = true;
     });
     viewer.addEventListener('error', () => {
+      loadState = 'error';
       if (overlay instanceof HTMLElement) overlay.hidden = false;
-      if (loadLabel) loadLabel.textContent = 'Gagal memuat berkas 3D lokal. Periksa kembali ketersediaan aset.';
+      if (loadLabel) loadLabel.textContent = getModel3dStrings(activeLang).loadError;
     });
   }
 
@@ -174,25 +178,29 @@ export function openModel3dModal(model, allModels = []) {
   const ttsBtn = bodyEl.querySelector('#btn-model-tts');
   const quickAudioBtn = bodyEl.querySelector('#btn-m3d-quick-audio');
   const ttsStatus = bodyEl.querySelector('#model3d-tts-status');
-  const audioSrc = resolveModelAudioPath(activeModel);
 
   const setAudioUi = (playing, timeLabel = '') => {
+    const t = getModel3dStrings(activeLang);
     if (ttsBtn) {
-      ttsBtn.innerHTML = `${createIcon(playing ? 'mute' : 'volume')}<span>${playing ? 'Hentikan Audio' : 'Putar Audio'}</span>`;
+      ttsBtn.innerHTML = `${createIcon(playing ? 'mute' : 'volume')}<span>${escapeHtml(playing ? t.stopAudio : t.playAudio)}</span>`;
     }
     if (quickAudioBtn) {
       quickAudioBtn.innerHTML = createIcon(playing ? 'volume' : 'mute');
       quickAudioBtn.classList.toggle('is-playing', playing);
       quickAudioBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
-      quickAudioBtn.setAttribute('aria-label', playing ? 'Hentikan audio perkenalan' : 'Putar audio perkenalan');
+      quickAudioBtn.setAttribute('aria-label', playing ? t.quickAudioStopAria : t.quickAudioStartAria);
     }
     if (ttsStatus instanceof HTMLElement) {
       ttsStatus.hidden = !playing;
-      ttsStatus.textContent = timeLabel ? `Memutar audio (${timeLabel})` : 'Sedang memutar audio perkenalan...';
+      ttsStatus.textContent = timeLabel ? t.playingAudioClock(timeLabel) : t.playingAudio;
     }
   };
 
   const startIntroAudio = ({ notifyOnError = false } = {}) => {
+    const t = getModel3dStrings(activeLang);
+    const loc = resolveLocalizedModel(activeModel, activeLang);
+    const audioSrc = loc.audioPath;
+
     if (audioSrc) {
       setAudioUi(true);
       const started = playAudioTrack(audioSrc, {
@@ -205,7 +213,7 @@ export function openModel3dModal(model, allModels = []) {
         onEnd: () => { if (ttsBtn?.isConnected) setAudioUi(false); },
         onError: () => {
           if (ttsBtn?.isConnected) setAudioUi(false);
-          if (notifyOnError) showToast('Gagal memutar berkas audio model 3D.', 'error');
+          if (notifyOnError) showToast(t.audioFileError, 'error');
         }
       });
       if (!started && ttsBtn?.isConnected) setAudioUi(false);
@@ -213,13 +221,13 @@ export function openModel3dModal(model, allModels = []) {
     }
 
     if (!isSpeechSupported()) {
-      if (notifyOnError) showToast('Audio perkenalan tidak tersedia di perangkat ini.', 'error');
+      if (notifyOnError) showToast(t.audioUnsupported, 'error');
       return;
     }
-    const script = getSpeechScript(activeModel);
-    if (!script) return;
+    if (!loc.speechScript) return;
     setAudioUi(true);
-    const started = speak(script, {
+    const started = speak(loc.speechScript, {
+      lang: loc.speechLang,
       onStart: () => { if (ttsBtn?.isConnected) setAudioUi(true); },
       onEnd: () => { if (ttsBtn?.isConnected) setAudioUi(false); },
       onError: () => { if (ttsBtn?.isConnected) setAudioUi(false); }
@@ -239,6 +247,38 @@ export function openModel3dModal(model, allModels = []) {
 
   ttsBtn?.addEventListener('click', toggleIntroAudio);
   quickAudioBtn?.addEventListener('click', () => { playSfx('click'); toggleIntroAudio(); });
+
+  const switchModalLanguage = (targetLang) => {
+    const nextLang = normalizeModel3dLang(targetLang);
+    if (nextLang === activeLang) return;
+    playSfx('click');
+    const wasPlaying = isAudioTrackPlaying() || isSpeaking();
+    stopSpeech();
+    stopAudioTrack();
+    activeLang = setModel3dLang(nextLang);
+    applyModel3dLanguageUi(bodyEl, {
+      activeModel,
+      currentIdx,
+      totalCount: list.length,
+      lang: activeLang,
+      loadState,
+      loadPct
+    });
+    setAudioUi(false);
+    if (wasPlaying) {
+      startIntroAudio({ notifyOnError: true });
+    }
+  };
+
+  bodyEl.querySelector('#model3d-modal-lang-switch')?.addEventListener('click', (event) => {
+    const btn = event.target instanceof HTMLElement ? event.target.closest('[data-m3d-modal-lang]') : null;
+    if (btn instanceof HTMLElement) {
+      switchModalLanguage(btn.dataset.m3dModalLang);
+    }
+  });
+  bodyEl.querySelector('#btn-m3d-quick-lang')?.addEventListener('click', () => {
+    switchModalLanguage(activeLang === 'id' ? 'en' : 'id');
+  });
 
   startIntroAudio({ notifyOnError: false });
 

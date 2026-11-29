@@ -1,6 +1,6 @@
 /**
  * Modul Audio & Pembaca Sinopsis — e-SIPENA SMAN 1 Sidayu
- * Web Audio API murni untuk efek suara UI + Web Speech API (Bahasa Indonesia).
+ * Web Audio API murni untuk efek suara UI + Web Speech API (Bahasa Indonesia & English).
  */
 
 import { SafeStorage } from './data-service.js';
@@ -245,23 +245,29 @@ export function stopSpeech() {
   }
 }
 
-function pickIndonesianVoice() {
+function pickVoiceByLang(lang = 'id-ID') {
   if (!isSpeechSupported()) return null;
   const voices = window.speechSynthesis.getVoices() || [];
+  const normalized = String(lang || 'id-ID').trim().replace('_', '-').toLowerCase();
+  const baseLang = normalized.split('-')[0];
   return (
-    voices.find((v) => /^id[-_]?id$/i.test(v.lang)) ||
-    voices.find((v) => /^id/i.test(v.lang)) ||
+    voices.find((v) => String(v.lang || '').replace('_', '-').toLowerCase() === normalized) ||
+    voices.find((v) => {
+      const code = String(v.lang || '').replace('_', '-').toLowerCase();
+      return code === baseLang || code.startsWith(`${baseLang}-`);
+    }) ||
     null
   );
 }
 
 /**
- * Membacakan teks sinopsis atau kutipan berbahasa Indonesia melalui Web Speech API.
+ * Membacakan teks sinopsis atau perkenalan melalui Web Speech API sesuai bahasa target.
  * @param {string} text
- * @param {{ onStart?: () => void, onEnd?: () => void, onError?: (err?: unknown) => void }} [callbacks]
+ * @param {{ lang?: string, onStart?: () => void, onEnd?: () => void, onError?: (err?: unknown) => void }} [options]
  * @returns {boolean}
  */
-export function speak(text, callbacks = {}) {
+export function speak(text, options = {}) {
+  const { lang = 'id-ID', ...callbacks } = options || {};
   const cleanText = String(text || '').trim();
   if (!cleanText || !isSpeechSupported()) {
     callbacks.onError?.(new Error('Pembaca suara tidak didukung di perangkat ini.'));
@@ -275,14 +281,16 @@ export function speak(text, callbacks = {}) {
   stopSpeech();
 
   try {
+    const cleanLang = String(lang || '').trim();
+    const speechLang = /^en/i.test(cleanLang) ? (cleanLang.includes('-') ? cleanLang : 'en-US') : (cleanLang || 'id-ID');
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = 'id-ID';
+    utterance.lang = speechLang;
     utterance.rate = 0.96;
     utterance.pitch = 1.0;
 
-    const idVoice = pickIndonesianVoice();
-    if (idVoice) {
-      utterance.voice = idVoice;
+    const preferredVoice = pickVoiceByLang(speechLang);
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
     }
 
     activeUtterance = utterance;

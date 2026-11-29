@@ -272,11 +272,15 @@ export async function adminCreateModel3d(input = {}) {
   const record = {
     slug: String(input.slug || '').trim() || slugifyTitle(title),
     title,
+    title_en: String(input.title_en || '').trim(),
     introduction,
+    introduction_en: String(input.introduction_en || '').trim(),
     category: String(input.category || 'Budaya Gresik').trim() || 'Budaya Gresik',
+    category_en: String(input.category_en || '').trim(),
     model_path: modelPath,
     placeholder_url: String(input.placeholder_url || '').trim() || 'assets/images/logo-smansi.webp',
     audio_path: String(input.audio_path || '').trim(),
+    audio_path_en: String(input.audio_path_en || '').trim(),
     sort_order: Number(input.sort_order || 99) || 99,
     is_active: input.is_active !== false
   };
@@ -302,7 +306,20 @@ export async function adminSaveModel3d(modelId, updates = {}) {
   if (!session) throw new Error('Sesi kurator belum aktif.');
 
   const payload = {};
-  const fields = ['title', 'introduction', 'category', 'model_path', 'placeholder_url', 'audio_path', 'sort_order', 'is_active'];
+  const fields = [
+    'title',
+    'title_en',
+    'introduction',
+    'introduction_en',
+    'category',
+    'category_en',
+    'model_path',
+    'placeholder_url',
+    'audio_path',
+    'audio_path_en',
+    'sort_order',
+    'is_active'
+  ];
   for (const field of fields) {
     if (updates[field] !== undefined) {
       payload[field] = typeof updates[field] === 'string' ? updates[field].trim() : updates[field];

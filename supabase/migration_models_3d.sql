@@ -7,11 +7,15 @@ CREATE TABLE IF NOT EXISTS public.models_3d (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text UNIQUE NOT NULL,
   title text NOT NULL,
+  title_en text NOT NULL DEFAULT '',
   introduction text NOT NULL,
+  introduction_en text NOT NULL DEFAULT '',
   category text NOT NULL DEFAULT 'Budaya Gresik',
+  category_en text NOT NULL DEFAULT '',
   model_path text NOT NULL,
   placeholder_url text NOT NULL DEFAULT '',
   audio_path text NOT NULL DEFAULT '',
+  audio_path_en text NOT NULL DEFAULT '',
   sort_order integer NOT NULL DEFAULT 0,
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -19,7 +23,11 @@ CREATE TABLE IF NOT EXISTS public.models_3d (
 );
 
 ALTER TABLE public.models_3d
-  ADD COLUMN IF NOT EXISTS audio_path text NOT NULL DEFAULT '';
+  ADD COLUMN IF NOT EXISTS audio_path text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS title_en text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS category_en text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS introduction_en text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS audio_path_en text NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_models_3d_active_sort
   ON public.models_3d (is_active, sort_order);

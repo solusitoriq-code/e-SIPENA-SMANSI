@@ -158,19 +158,22 @@ export function renderCatalogManager(
   } else if (section === 'models3d') {
     bodyHtml = `
       <div class="admin-section-bar">
-        <p class="admin-section-note">Kelola judul dan teks perkenalan Pameran 3D Gresik (sumber .glb &amp; gambar placeholder disimpan di aplikasi).</p>
+        <p class="admin-section-note">Kelola judul, teks perkenalan, dan audio dwibahasa (Indonesia &amp; English) Pameran 3D &amp; AR Gresik.</p>
         <button type="button" class="primary-btn" id="btn-admin-add-model3d">+ Tambah Model 3D</button>
       </div>
       <div class="catalog-admin-grid">
         ${models3d
         .map((item, idx) => {
           const inactiveBadge = item.is_active === false ? '<span class="status-badge status-rejected">Disembunyikan</span>' : '<span class="status-badge status-approved">Tampil</span>';
+          const hasEn = Boolean(String(item.title_en || '').trim() && String(item.introduction_en || '').trim());
+          const langBadge = `<span class="status-badge ${hasEn ? 'status-approved' : 'status-wait'}">${hasEn ? 'ID + EN' : 'ID Saja'}</span>`;
           const fileName = String(item.model_path || '').split('/').pop() || 'model.glb';
           return `
               <article class="admin-item-card">
                 <div class="admin-item-top">
                   <span class="panel-badge">#${escapeHtml(item.sort_order ?? idx + 1)}</span>
                   <div class="admin-item-badges">
+                    ${langBadge}
                     ${inactiveBadge}
                   </div>
                 </div>
@@ -182,7 +185,7 @@ export function renderCatalogManager(
                   </div>
                 </div>
                 <p class="admin-model3d-snippet">${escapeHtml(item.introduction || '')}</p>
-                <button type="button" class="secondary-btn inline-action-btn" data-edit-model3d="${escapeHtml(item.id)}">${createIcon('cube')}<span>Sunting Judul &amp; Perkenalan</span></button>
+                <button type="button" class="secondary-btn inline-action-btn" data-edit-model3d="${escapeHtml(item.id)}">${createIcon('cube')}<span>Sunting Konten ID &amp; EN</span></button>
               </article>
             `;
         })

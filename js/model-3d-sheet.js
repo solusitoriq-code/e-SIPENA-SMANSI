@@ -5,6 +5,12 @@
  */
 
 import { playSfx } from './audio.js';
+import {
+  getModel3dLang,
+  getModel3dStrings,
+  normalizeModel3dLang,
+  resolveLocalizedModel
+} from './model-3d-i18n.js';
 import { createIcon, escapeHtml, renderFormattedLiteraryHtml, toggleBrowserFullscreen } from './ui-utils.js';
 
 const FALLBACK_POSTER = 'assets/images/logo-smansi.webp';
@@ -19,15 +25,19 @@ function supportsMobileFullscreenBtn() {
 
 /**
  * Menyusun markup modal 3D & AR (mendukung Split-View desktop/TV dan Fullscreen Mobile Sheet).
- * @param {{ activeModel: Record<string, any>, currentIdx: number, totalCount: number, isMobileNow: boolean }} params
+ * @param {{ activeModel: Record<string, any>, currentIdx: number, totalCount: number, isMobileNow: boolean, lang?: 'id' | 'en' }} params
  * @returns {string}
  */
-export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isMobileNow }) {
+export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isMobileNow, lang = getModel3dLang() }) {
+  const activeLang = normalizeModel3dLang(lang);
+  const t = getModel3dStrings(activeLang);
+  const loc = resolveLocalizedModel(activeModel, activeLang);
   const hasPrev = totalCount > 1 && currentIdx > 0;
   const hasNext = totalCount > 1 && currentIdx < totalCount - 1;
   const posterUrl = escapeHtml(activeModel.placeholder_url || FALLBACK_POSTER);
   const modelSrc = escapeHtml(activeModel.model_path || '');
   const canMobileFs = supportsMobileFullscreenBtn();
+  const colLabel = totalCount > 1 ? `${t.collectionWord} ${currentIdx + 1} / ${totalCount}` : t.collectionBadgeDefault;
 
   return `
     <div class="model3d-modal-layout" id="model3d-modal-layout">
@@ -37,7 +47,9 @@ export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isM
             id="active-model-viewer"
             src="${modelSrc}"
             poster="${posterUrl}"
-            alt="Model 3D ${escapeHtml(activeModel.title || 'Budaya Gresik')}"
+            alt="${escapeHtml(t.altModel(loc.title))}"
+            orientation="0deg 0deg 180deg"
+            camera-orbit="0deg 75deg auto"
             camera-controls
             touch-action="${isMobileNow ? 'none' : 'pan-y'}"
             min-camera-orbit="auto 0deg auto"
@@ -53,23 +65,26 @@ export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isM
             loading="eager"
             reveal="auto"
           >
-            <button type="button" slot="ar-button" class="primary-btn inline-action-btn model3d-ar-btn">
+            <button type="button" slot="ar-button" id="btn-m3d-ar-trigger" class="primary-btn inline-action-btn model3d-ar-btn">
               ${createIcon('cube')}
-              <span>Tampilkan di AR</span>
+              <span id="btn-m3d-ar-label">${escapeHtml(t.viewInAr)}</span>
             </button>
           </model-viewer>
-          <div id="model3d-mobile-tip" class="model3d-mobile-gesture-tip" aria-hidden="true">Geser untuk putar 3D &middot; Cubit untuk zoom</div>
+          <div id="model3d-mobile-tip" class="model3d-mobile-gesture-tip" aria-hidden="true">${escapeHtml(t.mobileGestureTip)}</div>
           <div class="model3d-mobile-dock">
-            <button type="button" class="model3d-dock-btn model3d-menu-toggle-btn" id="btn-m3d-menu" aria-expanded="false" aria-controls="model3d-info-drawer" aria-label="Buka menu informasi, audio, dan kontrol 3D">
-              ${createIcon('menu')}<span>Menu</span>
+            <button type="button" class="model3d-dock-btn model3d-menu-toggle-btn" id="btn-m3d-menu" aria-expanded="false" aria-controls="model3d-info-drawer" aria-label="${escapeHtml(t.menuBtnAria)}">
+              ${createIcon('menu')}<span>${escapeHtml(t.menuBtn)}</span>
             </button>
-            <button type="button" class="model3d-dock-icon-btn" id="btn-m3d-quick-audio" aria-label="Putar atau hentikan audio perkenalan" aria-pressed="false">
+            <button type="button" class="model3d-dock-icon-btn" id="btn-m3d-quick-audio" aria-label="${escapeHtml(t.quickAudioStartAria)}" aria-pressed="false">
               ${createIcon('volume')}
+            </button>
+            <button type="button" class="model3d-dock-icon-btn model3d-dock-lang-btn${activeLang === 'en' ? ' is-en' : ''}" id="btn-m3d-quick-lang" aria-label="${escapeHtml(t.quickLangAria)}" aria-pressed="${activeLang === 'en' ? 'true' : 'false'}">
+              ${escapeHtml(activeLang.toUpperCase())}
             </button>
           </div>
           <div id="model3d-load-overlay" class="model3d-load-overlay" aria-live="polite">
             <div class="model3d-load-card">
-              <strong id="model3d-load-label">Menyiapkan objek 3D...</strong>
+              <strong id="model3d-load-label">${escapeHtml(t.loadPreparing)}</strong>
               <div class="model3d-progress-track">
                 <div id="model3d-progress-fill" class="model3d-progress-fill"></div>
               </div>
@@ -79,32 +94,32 @@ export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isM
 
         <div id="model3d-stage-controls-slot">
           <div id="model3d-controls-block" class="model3d-controls-block">
-            <div class="model3d-controls" role="toolbar" aria-label="Kontrol sudut objek 3D">
-              <button type="button" class="secondary-btn inline-action-btn" id="btn-m3d-rot-left" aria-label="Putar objek ke kiri">
-                ${createIcon('rotateLeft')}<span>Putar Kiri</span>
+            <div class="model3d-controls" id="model3d-controls-toolbar" role="toolbar" aria-label="${escapeHtml(t.controlsToolbarAria)}">
+              <button type="button" class="secondary-btn inline-action-btn" id="btn-m3d-rot-left" aria-label="${escapeHtml(t.rotateLeftAria)}">
+                ${createIcon('rotateLeft')}<span>${escapeHtml(t.rotateLeft)}</span>
               </button>
-              <button type="button" class="secondary-btn inline-action-btn" id="btn-m3d-rot-right" aria-label="Putar objek ke kanan">
-                ${createIcon('rotateRight')}<span>Putar Kanan</span>
+              <button type="button" class="secondary-btn inline-action-btn" id="btn-m3d-rot-right" aria-label="${escapeHtml(t.rotateRightAria)}">
+                ${createIcon('rotateRight')}<span>${escapeHtml(t.rotateRight)}</span>
               </button>
               <button type="button" class="secondary-btn inline-action-btn is-active" id="btn-m3d-autorotate" aria-pressed="true">
-                ${createIcon('play')}<span>Putar Otomatis</span>
+                ${createIcon('play')}<span>${escapeHtml(t.autoRotate)}</span>
               </button>
               <button type="button" class="secondary-btn inline-action-btn" id="btn-m3d-reset">
-                ${createIcon('reset')}<span>Reset Sudut</span>
+                ${createIcon('reset')}<span>${escapeHtml(t.resetView)}</span>
               </button>
             </div>
-            <p class="model3d-hint">Seret objek untuk memutar 360&deg;, cubit atau gulir untuk memperbesar, atau gunakan tombol kontrol.</p>
+            <p class="model3d-hint" id="model3d-controls-hint">${escapeHtml(t.controlsHint)}</p>
           </div>
         </div>
       </div>
 
       <div id="model3d-sheet-backdrop" class="model3d-sheet-backdrop" hidden></div>
-      <aside id="model3d-info-drawer" class="model3d-info-col" aria-label="Menu informasi dan kontrol objek 3D">
+      <aside id="model3d-info-drawer" class="model3d-info-col" aria-label="${escapeHtml(t.drawerAria)}">
         <div class="model3d-sheet-head" id="model3d-sheet-head">
           <span class="model3d-sheet-handle" aria-hidden="true"></span>
           <div class="model3d-sheet-head-row">
-            <span class="model3d-sheet-kicker">Menu &amp; Informasi Koleksi</span>
-            <button type="button" class="icon-btn model3d-sheet-close-btn" id="btn-m3d-menu-close" aria-label="Tutup menu">
+            <span class="model3d-sheet-kicker" id="model3d-sheet-kicker">${escapeHtml(t.sheetKicker)}</span>
+            <button type="button" class="icon-btn model3d-sheet-close-btn" id="btn-m3d-menu-close" aria-label="${escapeHtml(t.closeMenuAria)}">
               ${createIcon('close')}
             </button>
           </div>
@@ -112,30 +127,35 @@ export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isM
 
         <div class="model3d-sheet-scroll">
           <div class="model3d-info-badges">
-            <span class="panel-badge">${escapeHtml(activeModel.category || 'Budaya Gresik')}</span>
-            <span class="status-tag is-lolos">${totalCount > 1 ? `Koleksi ${currentIdx + 1} / ${totalCount}` : 'Koleksi 3D &amp; AR'}</span>
+            <span class="panel-badge" id="model3d-cat-badge">${escapeHtml(loc.category)}</span>
+            <span class="status-tag is-lolos" id="model3d-col-badge">${escapeHtml(colLabel)}</span>
           </div>
-          <h3 class="model3d-info-title">${escapeHtml(activeModel.title || '')}</h3>
+          <h3 class="model3d-info-title" id="model3d-info-title">${escapeHtml(loc.title)}</h3>
 
           <div class="model3d-tts-bar">
             <button type="button" class="primary-btn inline-action-btn" id="btn-model-tts"${isMobileNow ? '' : ' data-autofocus'}>
-              ${createIcon('volume')}<span>Dengar Perkenalan</span>
+              ${createIcon('volume')}<span>${escapeHtml(t.listenIntro)}</span>
             </button>
-            <span id="model3d-tts-status" class="model3d-tts-status" hidden>Sedang membacakan perkenalan...</span>
+            <div class="filter-group model3d-lang-switch" id="model3d-modal-lang-switch" role="group" aria-label="${escapeHtml(t.langSwitchAria)}">
+              <button type="button" class="filter-chip${activeLang === 'id' ? ' is-active' : ''}" data-m3d-modal-lang="id" aria-pressed="${activeLang === 'id' ? 'true' : 'false'}" aria-label="Bahasa Indonesia">${t.langIdLabel}</button>
+              <button type="button" class="filter-chip${activeLang === 'en' ? ' is-active' : ''}" data-m3d-modal-lang="en" aria-pressed="${activeLang === 'en' ? 'true' : 'false'}" aria-label="English">${t.langEnLabel}</button>
+            </div>
+            <span id="model3d-tts-status" class="model3d-tts-status" hidden>${escapeHtml(t.playingAudio)}</span>
           </div>
 
           <div id="model3d-menu-controls-slot"></div>
 
           <div class="model3d-intro-scroll">
-            <article class="literary-reader-paper model3d-intro-paper">
-              ${renderFormattedLiteraryHtml(activeModel.introduction || '', 'Teks perkenalan model belum tersedia.')}
+            <p id="model3d-en-fallback-note" class="model3d-lang-notice"${loc.isUsingFallback ? '' : ' hidden'}>${escapeHtml(t.enMissingNotice)}</p>
+            <article class="literary-reader-paper model3d-intro-paper" id="model3d-intro-paper">
+              ${renderFormattedLiteraryHtml(loc.introduction || '', t.introEmptyFallback)}
             </article>
           </div>
 
           ${canMobileFs
       ? `<div class="model3d-mobile-fs-row">
                 <button type="button" class="secondary-btn inline-action-btn" id="btn-m3d-mobile-fs">
-                  ${createIcon(document.fullscreenElement ? 'minimize' : 'maximize')}<span>${document.fullscreenElement ? 'Keluar Layar Penuh' : 'Layar Penuh Browser'}</span>
+                  ${createIcon(document.fullscreenElement ? 'minimize' : 'maximize')}<span>${escapeHtml(document.fullscreenElement ? t.fsExit : t.fsEnter)}</span>
                 </button>
               </div>`
       : ''}
@@ -143,14 +163,100 @@ export function buildModel3dModalHtml({ activeModel, currentIdx, totalCount, isM
 
         ${totalCount > 1
       ? `<div class="model3d-nav-footer">
-                <button type="button" class="secondary-btn" id="btn-m3d-prev" ${hasPrev ? '' : 'disabled'}>&lsaquo; Sebelumnya</button>
-                <span class="page-indicator">Koleksi ${currentIdx + 1} / ${totalCount}</span>
-                <button type="button" class="secondary-btn" id="btn-m3d-next" ${hasNext ? '' : 'disabled'}>Berikutnya &rsaquo;</button>
+                <button type="button" class="secondary-btn" id="btn-m3d-prev" ${hasPrev ? '' : 'disabled'}>&lsaquo; ${escapeHtml(t.prevBtn)}</button>
+                <span class="page-indicator" id="model3d-nav-indicator">${escapeHtml(colLabel)}</span>
+                <button type="button" class="secondary-btn" id="btn-m3d-next" ${hasNext ? '' : 'disabled'}>${escapeHtml(t.nextBtn)} &rsaquo;</button>
               </div>`
       : ''}
       </aside>
     </div>
   `;
+}
+
+/**
+ * Memperbarui seluruh teks dan atribut modal 3D/AR saat bahasa ID/EN diganti tanpa memuat ulang objek 3D.
+ * @param {HTMLElement} bodyEl
+ * @param {{ activeModel: Record<string, any>, currentIdx: number, totalCount: number, lang: 'id' | 'en', loadState?: string, loadPct?: number }} params
+ */
+export function applyModel3dLanguageUi(bodyEl, { activeModel, currentIdx, totalCount, lang, loadState = 'loading', loadPct = 0 }) {
+  const activeLang = normalizeModel3dLang(lang);
+  const t = getModel3dStrings(activeLang);
+  const loc = resolveLocalizedModel(activeModel, activeLang);
+  const colLabel = totalCount > 1 ? `${t.collectionWord} ${currentIdx + 1} / ${totalCount}` : t.collectionBadgeDefault;
+
+  const modalTitle = document.getElementById('modal-title');
+  if (modalTitle) modalTitle.textContent = loc.title;
+
+  const langSwitchEl = bodyEl.querySelector('#model3d-modal-lang-switch');
+  if (langSwitchEl) {
+    langSwitchEl.setAttribute('aria-label', t.langSwitchAria);
+    langSwitchEl.querySelectorAll('[data-m3d-modal-lang]').forEach((btn) => {
+      if (!(btn instanceof HTMLElement)) return;
+      const isMatch = btn.dataset.m3dModalLang === activeLang;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+  }
+
+  const quickLangBtn = bodyEl.querySelector('#btn-m3d-quick-lang');
+  if (quickLangBtn instanceof HTMLElement) {
+    quickLangBtn.textContent = activeLang.toUpperCase();
+    quickLangBtn.classList.toggle('is-en', activeLang === 'en');
+    quickLangBtn.setAttribute('aria-pressed', activeLang === 'en' ? 'true' : 'false');
+    quickLangBtn.setAttribute('aria-label', t.quickLangAria);
+  }
+
+  bodyEl.querySelector('#active-model-viewer')?.setAttribute('alt', t.altModel(loc.title));
+  const setText = (selector, text) => {
+    const el = bodyEl.querySelector(selector);
+    if (el) el.textContent = text;
+  };
+  const setAttr = (selector, attr, val) => bodyEl.querySelector(selector)?.setAttribute(attr, val);
+
+  setText('#btn-m3d-ar-label', t.viewInAr);
+  setText('#model3d-mobile-tip', t.mobileGestureTip);
+  setAttr('#btn-m3d-menu', 'aria-label', t.menuBtnAria);
+  setText('#btn-m3d-menu span', t.menuBtn);
+  setAttr('#model3d-controls-toolbar', 'aria-label', t.controlsToolbarAria);
+  setAttr('#btn-m3d-rot-left', 'aria-label', t.rotateLeftAria);
+  setText('#btn-m3d-rot-left span', t.rotateLeft);
+  setAttr('#btn-m3d-rot-right', 'aria-label', t.rotateRightAria);
+  setText('#btn-m3d-rot-right span', t.rotateRight);
+  setText('#btn-m3d-autorotate span', t.autoRotate);
+  setText('#btn-m3d-reset span', t.resetView);
+  setText('#model3d-controls-hint', t.controlsHint);
+  setAttr('#model3d-info-drawer', 'aria-label', t.drawerAria);
+  setText('#model3d-sheet-kicker', t.sheetKicker);
+  setAttr('#btn-m3d-menu-close', 'aria-label', t.closeMenuAria);
+  setText('#model3d-cat-badge', loc.category);
+  setText('#model3d-col-badge', colLabel);
+  setText('#model3d-info-title', loc.title);
+
+  const fallbackEl = bodyEl.querySelector('#model3d-en-fallback-note');
+  if (fallbackEl instanceof HTMLElement) {
+    fallbackEl.hidden = !loc.isUsingFallback;
+    fallbackEl.textContent = t.enMissingNotice;
+  }
+
+  const introPaper = bodyEl.querySelector('#model3d-intro-paper');
+  if (introPaper) introPaper.innerHTML = renderFormattedLiteraryHtml(loc.introduction || '', t.introEmptyFallback);
+
+  const loadLabel = bodyEl.querySelector('#model3d-load-label');
+  if (loadLabel) {
+    if (loadState === 'cdn-error') loadLabel.textContent = t.loadInternetHint;
+    else if (loadState === 'error') loadLabel.textContent = t.loadError;
+    else if (loadState === 'progress' && loadPct > 0) loadLabel.textContent = t.loadProgress(loadPct);
+    else loadLabel.textContent = t.loadPreparing;
+  }
+
+  const mobileFsLabel = bodyEl.querySelector('#btn-m3d-mobile-fs span');
+  if (mobileFsLabel) mobileFsLabel.textContent = document.fullscreenElement ? t.fsExit : t.fsEnter;
+
+  const prevBtn = bodyEl.querySelector('#btn-m3d-prev');
+  if (prevBtn) prevBtn.innerHTML = `&lsaquo; ${escapeHtml(t.prevBtn)}`;
+  setText('#model3d-nav-indicator', colLabel);
+  const nextBtn = bodyEl.querySelector('#btn-m3d-next');
+  if (nextBtn) nextBtn.innerHTML = `${escapeHtml(t.nextBtn)} &rsaquo;`;
 }
 
 /**
@@ -258,8 +364,9 @@ export function bindModel3dResponsiveUi(bodyEl, mql) {
   const mobileFsBtn = bodyEl.querySelector('#btn-m3d-mobile-fs');
   if (mobileFsBtn) {
     const syncFsLabel = () => {
+      const t = getModel3dStrings(getModel3dLang());
       const isFs = Boolean(document.fullscreenElement);
-      mobileFsBtn.innerHTML = `${createIcon(isFs ? 'minimize' : 'maximize')}<span>${isFs ? 'Keluar Layar Penuh' : 'Layar Penuh Browser'}</span>`;
+      mobileFsBtn.innerHTML = `${createIcon(isFs ? 'minimize' : 'maximize')}<span>${escapeHtml(isFs ? t.fsExit : t.fsEnter)}</span>`;
     };
     mobileFsBtn.addEventListener('click', async () => {
       playSfx('click');

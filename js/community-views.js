@@ -27,8 +27,8 @@ import {
 } from './ui-utils.js';
 
 /**
- * Merender galeri Pameran 3D Gresik dengan gambar placeholder awal,
- * narasi suara Web Speech API Bahasa Indonesia, dan modal penampil 3D/AR.
+ * Merender galeri Pameran 3D Gresik dengan gambar placeholder awal
+ * dan modal penampil 3D/AR dwibahasa.
  * @param {HTMLElement | null} container
  * @param {{ models: any[] }} [options]
  */
