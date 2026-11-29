@@ -255,6 +255,15 @@
   background: rgba(255, 255, 255, 0.2);
 }
 
+.hud-btn.is-bgm-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hud-btn.is-bgm-locked:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .hud-btn-accent {
   background: var(--gold-500);
   border-color: var(--gold-400);

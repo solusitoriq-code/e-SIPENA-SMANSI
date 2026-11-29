@@ -19,6 +19,7 @@ export const APP_CONFIG = Object.freeze({
 
   // 3. Fallback dataset lokal saat offline atau sebelum Supabase diisi
   LOCAL_DATA_URL: './data/esipena_data.json',
+  BGM_ETALASE_URL: './assets/audios/bgm-e-sipena.mpeg',
   PUBLIC_PORTAL_URL: 'https://e-sipena.pages.dev',
 
   // 4. Batas unggahan naskah, buku kurator & paginasi

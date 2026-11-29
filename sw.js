@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'esipena-shell-v46';
+const SHELL_CACHE = 'esipena-shell-v47';
 const RUNTIME_CACHE = 'esipena-runtime-v16';
 const PDFJS_ORIGIN = 'https://cdn.jsdelivr.net';
 const PDFJS_PATH_PREFIX = '/npm/pdfjs-dist@4.8.69/';
@@ -35,6 +35,7 @@ const APP_SHELL_ASSETS = [
   './js/app.js',
   './js/audio.js',
   './js/barcode-scanner.js',
+  './js/bgm-player.js',
   './js/book-modal.js',
   './js/book-reader-ui.js',
   './js/cerita-gresik-service.js',
@@ -117,8 +118,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Biarkan proxy PDF /api/* dan skrip service worker langsung ke jaringan
-  if (url.pathname.startsWith('/api/') || url.pathname.endsWith('/sw.js')) {
+  // Biarkan proxy PDF /api/*, skrip service worker, dan permintaan Range media langsung ke jaringan
+  if (url.pathname.startsWith('/api/') || url.pathname.endsWith('/sw.js') || request.headers.has('range')) {
     return;
   }
 
@@ -136,7 +137,7 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const response = await fetch(request);
-        if (response && response.ok) cache.put(request, response.clone());
+        if (response && response.status === 200) cache.put(request, response.clone());
         return response;
       })
     );

@@ -111,6 +111,7 @@ export function openModal({ title, html, headerTabsHtml = '', wide = false, full
   bodyEl.scrollTop = 0;
 
   backdrop.hidden = false;
+  window.dispatchEvent(new CustomEvent('esipena:modal-changed', { detail: { open: true } }));
   window.requestAnimationFrame(() => {
     const selector = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
     const firstFocusable =
@@ -158,6 +159,8 @@ export function closeModal(force = false) {
   if (sizeBtn) sizeBtn.hidden = true;
   if (fsBtn) fsBtn.hidden = true;
   if (bodyEl) bodyEl.innerHTML = '';
+
+  window.dispatchEvent(new CustomEvent('esipena:modal-changed', { detail: { open: false } }));
 
   if (lastFocusedBeforeModal && lastFocusedBeforeModal.isConnected) {
     lastFocusedBeforeModal.focus();

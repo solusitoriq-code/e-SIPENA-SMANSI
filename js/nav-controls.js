@@ -3,24 +3,13 @@
  * Menangani fullscreen, PWA install (+ iOS Safari), drawer, swipe, serta keyboard/remote.
  */
 
-import { isMuted, playSfx, stopSpeech, toggleMute } from './audio.js';
+import { playSfx, stopSpeech } from './audio.js';
+import { bindAudioToggleButton, updateAudioButtonUi } from './bgm-player.js';
 import { closeModal, createIcon, isModalOpen, openModal, showToast, syncModalHeaderFsUi, toggleBrowserFullscreen } from './ui-utils.js';
 
-let deferredInstallPrompt = null;
+export { updateAudioButtonUi };
 
-/**
- * Menyelaraskan ikon & label tombol suara pada Top HUD.
- */
-export function updateAudioButtonUi() {
-  const btn = document.getElementById('btn-audio-toggle');
-  if (!btn) return;
-  const muted = isMuted();
-  const label = muted ? 'Aktifkan suara UI' : 'Bisukan suara UI';
-  btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-  btn.setAttribute('aria-label', label);
-  btn.setAttribute('title', label);
-  btn.innerHTML = createIcon(muted ? 'mute' : 'volume');
-}
+let deferredInstallPrompt = null;
 
 export function isDrawerOpen() {
   const drawer = document.getElementById('nav-drawer');
@@ -123,7 +112,7 @@ export function bindTopHudAndDrawer({ onSelectTab, onOpenQr }) {
   });
   document.addEventListener('fullscreenchange', syncFsLabel);
 
-  window.addEventListener('esipena:audio-mute-changed', updateAudioButtonUi);
+  bindAudioToggleButton();
   document.getElementById('btn-portal-qr')?.addEventListener('click', () => {
     playSfx('pop');
     onOpenQr?.();
@@ -132,11 +121,6 @@ export function bindTopHudAndDrawer({ onSelectTab, onOpenQr }) {
     playSfx('pop');
     setDrawerOpen(false);
     onOpenQr?.();
-  });
-  document.getElementById('btn-audio-toggle')?.addEventListener('click', () => {
-    const muted = toggleMute();
-    updateAudioButtonUi();
-    showToast(muted ? 'Efek suara UI dibisukan.' : 'Efek suara UI diaktifkan.');
   });
 
   bindInstallButton();

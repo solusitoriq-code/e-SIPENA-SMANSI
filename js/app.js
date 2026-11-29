@@ -5,8 +5,9 @@
 
 import { APP_CONFIG } from './config.js';
 import { playSfx, stopSpeech } from './audio.js';
+import { initBgmPlayer, syncBgmPlayback } from './bgm-player.js';
 import { incrementBookLike, loadPortalData } from './data-service.js';
-import { bindHorizontalSwipe, bindKeyboardAndModalControls, bindTopHudAndDrawer, updateAudioButtonUi } from './nav-controls.js';
+import { bindHorizontalSwipe, bindKeyboardAndModalControls, bindTopHudAndDrawer } from './nav-controls.js';
 import {
   openBookModal, renderAntologiSections, renderCeritaGresikPanel, renderLibrarianPanel,
   renderMadingPanel, renderModels3dPanel, updateHeroKpis
@@ -335,8 +336,20 @@ function handleInitialDeepLink() {
   }
 }
 
+function hasInitialOverlayOrOtherTab() {
+  const url = new URL(window.location.href);
+  const pathTab = url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const queryTab = (url.searchParams.get('tab') || '').toLowerCase();
+  const bookParam = (url.searchParams.get('book') || '').trim();
+  const wantsQr = pathTab === 'qr' || url.searchParams.has('qr') || url.hash.toLowerCase() === '#qr';
+  if (wantsQr || bookParam) return true;
+  if (VALID_TABS.has(queryTab)) return queryTab !== 'rak';
+  if (VALID_TABS.has(pathTab)) return pathTab !== 'rak';
+  return pathTab === 'lacak';
+}
+
 async function initApp() {
-  updateAudioButtonUi();
+  initBgmPlayer({ autoplay: !hasInitialOverlayOrOtherTab() });
   bindTopHudAndDrawer({ onSelectTab: switchTab, onOpenQr: openPortalQr });
   bindBookAndMadingFilters();
   bindMobileKeyboardScrollGuard();
@@ -356,6 +369,7 @@ async function initApp() {
   appState.snapshot = await loadPortalData();
   renderAllPublicPanels();
   handleInitialDeepLink();
+  syncBgmPlayback();
 }
 
 window.ESIPENA_APP = {
