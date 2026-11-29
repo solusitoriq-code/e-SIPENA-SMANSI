@@ -156,7 +156,11 @@ function setupBaseMatrix(version) {
 
   for (const rC of ALIGN_COORDS[version] || []) {
     for (const cC of ALIGN_COORDS[version] || []) {
-      if (isFunc[rC][cC]) continue;
+      const inFinderZone =
+        (rC <= 8 && cC <= 8) ||
+        (rC <= 8 && cC >= size - 8) ||
+        (rC >= size - 8 && cC <= 8);
+      if (inFinderZone) continue;
       for (let dy = -2; dy <= 2; dy += 1) {
         for (let dx = -2; dx <= 2; dx += 1) {
           setFunc(rC + dy, cC + dx, Math.abs(dy) === 2 || Math.abs(dx) === 2 || (!dy && !dx));
