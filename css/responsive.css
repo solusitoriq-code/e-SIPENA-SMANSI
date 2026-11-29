@@ -230,14 +230,31 @@
   }
 
   .hud-brand {
+    flex: 1 1 auto;
     gap: 6px;
     min-width: 0;
   }
 
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-title,
+  .brand-subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-actions {
+    gap: 4px;
+  }
+
   .hud-btn {
+    min-width: 40px;
     padding: 0 8px;
     gap: 4px;
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .hud-logo {
@@ -632,6 +649,35 @@
   .top-hud {
     min-height: 42px;
     padding: 3px 10px;
+    gap: 6px;
+  }
+
+  .hud-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-title,
+  .brand-subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-actions {
+    gap: 4px;
+  }
+
+  .hud-btn {
+    min-width: 40px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 12px;
   }
 
   .hud-logo {
@@ -1247,7 +1293,23 @@
   }
 }
 
+@media screen and (max-width: 480px) {
+  #btn-audio-toggle {
+    min-width: 40px;
+    padding: 0 9px;
+  }
+
+  #btn-audio-toggle span {
+    display: none;
+  }
+}
+
 @media screen and (max-width: 380px) {
+  .antologi-jump-chip {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+
   .pdf-page-jump-input {
     width: 38px;
     padding: 0 2px;
